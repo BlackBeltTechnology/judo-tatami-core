@@ -61,6 +61,11 @@ A `ParallelFlow` must submit all works to a `ParallelFlowExecutor` for concurren
 - **WHEN** `w2` returns `FAILED` while `w1` and `w3` return `COMPLETED`
 - **THEN** the flow returns `FAILED`
 
+#### Scenario: One parallel work throws
+- **GIVEN** a `ParallelFlow` with works `[w1, w2, w3]`
+- **WHEN** `w2` throws an exception or an `Error` instead of returning a report
+- **THEN** the flow returns `FAILED` with the thrown error, and `w1` and `w3` still run
+
 ### Requirement: ConditionalFlow SHALL branch based on a WorkReportPredicate
 
 A `ConditionalFlow` must first execute a work, then evaluate a `WorkReportPredicate` on its report. If the predicate is satisfied, the `then` work is executed; otherwise, the `otherwise` work is executed (if provided). If the predicate is not satisfied and no `otherwise` is defined, the flow returns `FAILED`.
