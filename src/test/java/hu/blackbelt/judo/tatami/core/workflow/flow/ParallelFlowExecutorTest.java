@@ -28,10 +28,12 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.sameInstance;
 
 public class ParallelFlowExecutorTest {
@@ -58,28 +60,32 @@ public class ParallelFlowExecutorTest {
     @Test
     public void thrownErrorFailsTheFlow() {
         Error error = new NoClassDefFoundError("missing");
-        assertFailedWith(error, throwing(() -> { throw error; }));
+        assertFailedWith(error, work(() -> { throw error; }));
     }
 
     /** See change: JNG-6465. */
     @Test
     public void thrownExceptionFailsTheFlow() {
         RuntimeException exception = new IllegalStateException("broken");
-        assertFailedWith(exception, throwing(() -> { throw exception; }));
+        assertFailedWith(exception, work(() -> { throw exception; }));
     }
 
     /** See change: JNG-6465. */
     @Test
     public void interruptedFlowFailsAndKeepsTheInterrupt() {
+        CountDownLatch release = new CountDownLatch(1); // the work must not finish before the wait is interrupted
         Thread.currentThread().interrupt();
         ParallelFlowReport report;
         boolean interrupted;
         try {
-            report = ParallelFlow.Builder.aNewParallelFlow().execute(throwing(() -> Thread.sleep(200))).build().call();
+            report = ParallelFlow.Builder.aNewParallelFlow().execute(work(release::await)).build().call();
         } finally {
             interrupted = Thread.interrupted();
+            release.countDown();
         }
         assertThat(report.getStatus(), equalTo(WorkStatus.FAILED));
+        assertThat(report.getReports(), hasSize(1));
+        assertThat(report.getError(), instanceOf(InterruptedException.class));
         assertThat(interrupted, equalTo(true));
     }
 
@@ -98,11 +104,11 @@ public class ParallelFlowExecutorTest {
         void run() throws InterruptedException;
     }
 
-    private static Work throwing(Body body) {
+    private static Work work(Body body) {
         return new Work() {
             @Override
             public String getName() {
-                return "throwing";
+                return "work";
             }
 
             @Override
