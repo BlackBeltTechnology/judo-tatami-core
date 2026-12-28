@@ -21,8 +21,10 @@ package hu.blackbelt.judo.tatami.core.workflow.flow;
  */
 
 
+import hu.blackbelt.judo.tatami.core.workflow.work.DefaultWorkReport;
 import hu.blackbelt.judo.tatami.core.workflow.work.Work;
 import hu.blackbelt.judo.tatami.core.workflow.work.WorkReport;
+import hu.blackbelt.judo.tatami.core.workflow.work.WorkStatus;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -70,13 +72,24 @@ class ParallelFlowExecutor {
         // gather reports: Future.get() blocks until the work is done. The former loop polled isDone() in a busy spin
         // (one CPU core at 100 % while the phase ran) and counted a finished work once per pass, so it left early
         // anyway and relied on get() below.
+        boolean interrupted = false;
         List<WorkReport> workReports = new ArrayList<>();
         for (Map.Entry<Work, Future<WorkReport>> entry : reportFutures.entrySet()) {
             try {
                 workReports.add(entry.getValue().get());
-            } catch (InterruptedException | ExecutionException e) {
-                log.error(String.format("Unable to get work report of work '%s'", entry.getKey().getName()), e);
+            } catch (ExecutionException e) {
+                // the work threw (also an Error) instead of returning a report: without a report the flow would complete
+                log.error(String.format("Work '%s' has failed", entry.getKey().getName()), e.getCause());
+                workReports.add(new DefaultWorkReport(WorkStatus.FAILED, e.getCause()));
+            } catch (InterruptedException e) {
+                log.error(String.format("Interrupted while waiting for work '%s'", entry.getKey().getName()), e);
+                workReports.add(new DefaultWorkReport(WorkStatus.FAILED, e));
+                interrupted = true;
             }
+        }
+
+        if (interrupted) {
+            Thread.currentThread().interrupt();
         }
 
         workExecutor.shutdown(); // because if not, the workflow engine may run forever.. (See question 2).
