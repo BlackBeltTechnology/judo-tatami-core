@@ -32,6 +32,7 @@ import java.util.List;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.sameInstance;
 
 public class ParallelFlowExecutorTest {
 
@@ -51,6 +52,69 @@ public class ParallelFlowExecutorTest {
         assertThat(workReports, hasSize(2));
         assertThat(work1.isExecuted(), equalTo(true));
         assertThat(work2.isExecuted(), equalTo(true));
+    }
+
+    /** See change: JNG-6465. */
+    @Test
+    public void thrownErrorFailsTheFlow() {
+        Error error = new NoClassDefFoundError("missing");
+        assertFailedWith(error, throwing(() -> { throw error; }));
+    }
+
+    /** See change: JNG-6465. */
+    @Test
+    public void thrownExceptionFailsTheFlow() {
+        RuntimeException exception = new IllegalStateException("broken");
+        assertFailedWith(exception, throwing(() -> { throw exception; }));
+    }
+
+    /** See change: JNG-6465. */
+    @Test
+    public void interruptedFlowFailsAndKeepsTheInterrupt() {
+        Thread.currentThread().interrupt();
+        ParallelFlowReport report;
+        boolean interrupted;
+        try {
+            report = ParallelFlow.Builder.aNewParallelFlow().execute(throwing(() -> Thread.sleep(200))).build().call();
+        } finally {
+            interrupted = Thread.interrupted();
+        }
+        assertThat(report.getStatus(), equalTo(WorkStatus.FAILED));
+        assertThat(interrupted, equalTo(true));
+    }
+
+    private void assertFailedWith(Throwable expected, Work failing) {
+        HelloWorldWork other = new HelloWorldWork("other", WorkStatus.COMPLETED);
+
+        ParallelFlowReport report = ParallelFlow.Builder.aNewParallelFlow().execute(failing, other).build().call();
+
+        assertThat(report.getStatus(), equalTo(WorkStatus.FAILED));
+        assertThat(report.getError(), sameInstance(expected));
+        assertThat(report.getReports(), hasSize(2));
+        assertThat(other.isExecuted(), equalTo(true));
+    }
+
+    private interface Body {
+        void run() throws InterruptedException;
+    }
+
+    private static Work throwing(Body body) {
+        return new Work() {
+            @Override
+            public String getName() {
+                return "throwing";
+            }
+
+            @Override
+            public WorkReport call() {
+                try {
+                    body.run();
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+                return new DefaultWorkReport(WorkStatus.COMPLETED);
+            }
+        };
     }
 
     class HelloWorldWork implements Work {
