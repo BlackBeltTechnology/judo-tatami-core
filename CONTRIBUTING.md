@@ -35,7 +35,7 @@ Please also make sure your development environment complies with the requirement
 
 | Dependency | Purpose |
 |---|---|
-| Lombok 1.18.34 | Boilerplate reduction via annotation processing |
+| Lombok 1.18.48 | Boilerplate reduction via annotation processing |
 | Eclipse EMF | Model representation (Ecore, XMI) |
 | OSGi Core 6.0 | Service-component annotations and bundle metadata |
 | Guava 30.0-jre | Common utilities |
@@ -46,7 +46,7 @@ Please also make sure your development environment complies with the requirement
 | Library | Version | Purpose |
 |---|---|---|
 | JUnit Jupiter | 5.9.1 | Test framework |
-| Mockito | 4.8.0 | Mocking |
+| Mockito | 5.25.0 | Mocking |
 | Hamcrest | 2.2 | Fluent assertions |
 
 ---
@@ -201,7 +201,7 @@ The following Maven profiles are available. Activate them with `-P<profile-id>`.
 
 | Tool | Configuration |
 |---|---|
-| **JaCoCo** (0.8.12) | Agent attached during `test`, report generated after tests. Coverage data feeds into SonarQube. |
+| **JaCoCo** (0.8.16) | Agent attached during `test`, report generated after tests. Coverage data feeds into SonarQube. |
 | **SonarQube** | Analysis runs on the `develop` branch. Execute locally with `./mvnw sonar:sonar` (requires a configured SonarQube server). |
 | **Surefire** (3.5.1) | Full stack traces enabled (`trimStackTrace=false`). JVM opens internal modules for reflection-heavy test scenarios. |
 
