@@ -209,7 +209,7 @@ graph LR
     OSGI["OSGi Core 6.0.0"]
     GUAVA["Google Guava 30.0-jre"]
     SLF4J["SLF4J 2.0.16"]
-    LOMBOK["Lombok 1.18.34"]
+    LOMBOK["Lombok 1.18.48"]
 
     CORE --> EMF
     CORE --> OSGI
@@ -219,7 +219,7 @@ graph LR
 
     subgraph Test
         JUNIT["JUnit 5 (5.9.1)"]
-        MOCKITO["Mockito 4.8.0"]
+        MOCKITO["Mockito 5.25.0"]
         HAMCREST["Hamcrest 2.2"]
     end
 
