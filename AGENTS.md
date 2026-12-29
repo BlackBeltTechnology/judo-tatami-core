@@ -131,13 +131,13 @@ Use the bundled Maven wrapper (`./mvnw`), never a repo-root `mvn`.
 
 **Runtime:** Eclipse EMF 4.22 (`EObject`, `ResourceSet`, `EPackage`, `URI`),
 OSGi 6.0.0 Declarative Services (`@Component`, `@Activate`, `@Deactivate`,
-`ServiceTracker`), Lombok 1.18.34 (`@Slf4j`, `@Getter`, `@Setter`, `@Builder`,
+`ServiceTracker`), Lombok 1.18.48 (`@Slf4j`, `@Getter`, `@Setter`, `@Builder`,
 `@RequiredArgsConstructor`), Google Guava 30.0-jre, Gson, SLF4J 2.0.16
 (Logback 1.5.12 in tests).
 
 **Build & quality:** Maven 3.9.4+ with wrapper, Apache Felix
 `maven-bundle-plugin` 5.1.8 for OSGi packaging, JUnit Jupiter 5.9.1, Mockito
-4.8.0, Hamcrest 2.2, JaCoCo 0.8.12, SonarQube via `sonar-maven-plugin`
+4.8.0, Hamcrest 2.2, JaCoCo 0.8.16, SonarQube via `sonar-maven-plugin`
 3.9.1.2184 on `develop`, Surefire 3.5.1 configured with `--add-opens` for Java
 21.
 
