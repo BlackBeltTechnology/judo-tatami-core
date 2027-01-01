@@ -272,3 +272,16 @@ When your reflex is the left column, run the right column instead:
 **Fall-through (explicit):** if the kb call returns nothing relevant, `rg` /
 source read is allowed — then add the missing directory `AGENTS.md` row per the
 WRITE discipline. kb does NOT replace grep; it goes first.
+
+<!-- dox-check -->
+## Pull request check for `AGENTS.md` rows
+
+`.github/workflows/dox.yml` reports on a pull request: a changed file whose row was not updated, a new file in
+`src/` without a row, a new source directory in `src/` without an `AGENTS.md`, and a row that names a missing file.
+Files in the repository root are not checked. With `--mode warn` in the workflow it only reports, with `--mode fail`
+it fails the pull request. Run it before you push: `python3 .github/scripts/check-dox.py --base origin/develop`
+(`origin/master` in a repository without `develop`).
+
+Rows still right after the change? End a commit message with an empty line and then this line:
+`Dox-Unchanged: <reason>`
+It counts for every unchanged row of the pull request, so read them all first.
