@@ -7,10 +7,12 @@ on:
     branches: [ develop, master, increment/*, release/* ]
   workflow_dispatch:
 
+env:
+  MAVEN_OPTS: -Dmaven.repo.local=/home/builder/pilot-m2/judo-tatami-core
 jobs:
   build:
     name: ⏳ Build, test and deploy artifacts
-    runs-on: judong
+    runs-on: judong-pilot
     timeout-minutes: 30
     env:
       SIGN_KEY_ID: ${{ secrets.GPG_KEYNAME }}
@@ -21,6 +23,8 @@ jobs:
       version: ${{ steps.version.outputs.version }}
 
     steps:
+      - name: Address of Nexus
+        run: getent hosts nexus.judo.technology | grep -F 88.198.28.209
       - name: ⬇️ Checkout repository
         uses: actions/checkout@v3
         with:
@@ -111,104 +115,4 @@ jobs:
           -Drevision=${{ steps.version.outputs.version }} \
           -Psign-artifacts \
           -Prelease-judong \
-          deploy
-
-      # Phase 2 - Build and deploy to maven central
-      - name: 🎁 Deploy with Maven (central)
-        if: ${{ always() && startsWith(github.head_ref, 'release') && job.status == 'success' }}
-        run: |-
-          ./mvnw -B -Dstyle.color=always \
-          -Drevision=${{ steps.version.outputs.version }} \
-          -DdeployOnly \
-          -P"release-central,sign-artifacts,-verify-feature" \
-          -Dmaven.test.skip=true \
-          deploy
-
-      - name: 🔎 Sonar Metrics
-        if: steps.context.outputs.branch == 'develop'
-        continue-on-error: true
-        run: |-
-          ./mvnw -B -Dstyle.color=always \
-          -Dsonar.projectKey=judo-tatami-core \
-          -Dsonar.host.url=https://sonar.judo.technology \
-          -Dsonar.login=${{ secrets.JUDO_SONAR_TOKEN }} \
-          sonar:sonar
-
-##########################
-# MAVEN BUILD END
-##########################
-
-      - name: 📌 Create version tag
-        uses: actions/github-script@v6
-        with:
-          github-token: ${{ secrets.OSS_PAT }}
-          script: |
-            github.rest.git.createRef({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              ref: 'refs/tags/v${{ steps.version.outputs.version }}',
-              sha: context.sha
-            })
-
-      - name: 📌 Tag to trigger PR merge on increment / release branch
-        if: |-
-          ${{ always() && 
-          (startsWith(github.head_ref, 'increment') || startsWith(github.head_ref, 'release')) && 
-          job.status == 'success' }}
-        uses: actions/github-script@v6
-        with:
-          github-token: ${{ secrets.OSS_PAT }}
-          script: |
-            github.rest.git.createRef({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              ref: 'refs/tags/merge-pr/${{ steps.current-pr.outputs.pr }}',
-              sha: context.sha
-            })
-
-      - name: 🏗️ Build Changelog
-        id: create_changelog
-        uses: mikepenz/release-changelog-builder-action@v3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          toTag: v${{ steps.version.outputs.version }}
-
-      - name: 📖 Create release
-        if: |-
-          ${{ always() && 
-          (startsWith(github.head_ref, 'develop') || github.ref == 'refs/heads/develop') && 
-          job.status == 'success' }}
-        uses: ncipollo/release-action@v1
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          name: v${{ steps.version.outputs.version }}
-          tag: v${{ steps.version.outputs.version }}
-          generateReleaseNotes: false
-          body: ${{steps.create_changelog.outputs.changelog}}
-          draft: false
-          prerelease: true
-
-      - name: 🎤 Create message
-        id: message
-        if: ${{ always() }}
-        run: |-
-          if [ "${{ job.status }}" == "success" ]; then
-            message=":white_check_mark: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            message="${message} Version: ${{ steps.version.outputs.version }}"
-          fi
-          if [ "${{ job.status }}" == "failure" ]; then
-            message=":x: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"    
-          fi
-          if [ "${{ job.status }}" == "canceled" ]; then
-            message=":x: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"    
-          fi
-          echo "message=${message}" >> $GITHUB_OUTPUT
-
-      - name: 📢 Send message to discord
-        uses: sarisia/actions-status-discord@v1
-        if: always()
-        with:
-          webhook: ${{ secrets.JUDONG_DISCORD_WEBHOOK }}
-          title: "Github action"
-          description: "${{ steps.message.outputs.message }}"
+          verify
